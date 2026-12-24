@@ -8,6 +8,7 @@
 [![Forks](https://img.shields.io/github/forks/StarkAg/kindle-jailbreak?style=for-the-badge&color=38bdf8&labelColor=0b1020&logo=github)](https://github.com/StarkAg/kindle-jailbreak/network/members)
 [![License](https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge&labelColor=0b1020)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/StarkAg/kindle-jailbreak?style=for-the-badge&color=f472b6&labelColor=0b1020)](https://github.com/StarkAg/kindle-jailbreak/commits)
+[![Website](https://img.shields.io/badge/read_the_guide-starkag.github.io-5eead4?style=for-the-badge&labelColor=0b1020)](https://starkag.github.io/kindle-jailbreak/)
 
 ![Device](https://img.shields.io/badge/device-Kindle_10th_gen_(KT4)-5eead4?style=flat-square&labelColor=0b1020)
 ![Firmware](https://img.shields.io/badge/firmware-5.18.1.1.1-38bdf8?style=flat-square&labelColor=0b1020)
