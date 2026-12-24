@@ -1,36 +1,129 @@
-# Kindle-Jailbreak
+<div align="center">
 
-Personal toolkit + playbook for jailbreaking a Kindle I own and turning it into an open
-Linux device with a **root shell over the USB cable** — no SSH package, no cloud, just the
-cable. Built and verified on a **Kindle 10th gen (KT4), firmware 5.18.1.1.1**.
+<img src="./assets/header.svg" alt="Kindle Jailbreak" width="100%" />
 
-## What's here
+<br/>
+
+[![Stars](https://img.shields.io/github/stars/StarkAg/kindle-jailbreak?style=for-the-badge&color=5eead4&labelColor=0b1020&logo=github)](https://github.com/StarkAg/kindle-jailbreak/stargazers)
+[![Forks](https://img.shields.io/github/forks/StarkAg/kindle-jailbreak?style=for-the-badge&color=38bdf8&labelColor=0b1020&logo=github)](https://github.com/StarkAg/kindle-jailbreak/network/members)
+[![License](https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge&labelColor=0b1020)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/StarkAg/kindle-jailbreak?style=for-the-badge&color=f472b6&labelColor=0b1020)](https://github.com/StarkAg/kindle-jailbreak/commits)
+
+![Device](https://img.shields.io/badge/device-Kindle_10th_gen_(KT4)-5eead4?style=flat-square&labelColor=0b1020)
+![Firmware](https://img.shields.io/badge/firmware-5.18.1.1.1-38bdf8?style=flat-square&labelColor=0b1020)
+![Arch](https://img.shields.io/badge/arch-armv7l-a78bfa?style=flat-square&labelColor=0b1020)
+![Userland](https://img.shields.io/badge/userland-BusyBox_1.34-f472b6?style=flat-square&labelColor=0b1020)
+![Jailbreak](https://img.shields.io/badge/jailbreak-SpringBreak-fbbf24?style=flat-square&labelColor=0b1020)
+
+### Jailbreak a Kindle you own, then open a root shell over the plain USB cable — no SSH package, no cloud.
+
+<img src="./assets/demo.svg" alt="Root shell over USB demo" width="86%" />
+
+</div>
+
+---
+
+## What this is
+
+A compact, reproducible toolkit and field guide for **jailbreaking a Kindle e-reader you own**
+and turning it into an open **Linux** device. The headline trick: there is no SSH daemon in Kindle
+firmware, so this repo **builds its own root shell over the USB cable** — it flips the Kindle's USB
+gadget from mass-storage to **USB-ethernet** (`g_ether`), runs a tiny **DHCP** server so the host
+auto-configures, and starts **`telnetd` bound to the USB link only**. Everything runs as `root`
+because modern Kindle scriptlets do.
+
+Built and verified end-to-end on a **Kindle 10th generation (codename KT4), firmware 5.18.1.1.1**,
+and written so the method transfers to other models and firmware.
+
+> For hardware you own. See [Disclaimer](#disclaimer).
+
+## Why you might want it
+
+- A real **root shell** on the device, over a cable, with zero extra services installed.
+- A clear map of the **modern** Kindle hacking stack (KUAL is dead; Scriptlets + KPM + Jobman).
+- A transferable **[technique.md](technique.md)** so your next Kindle takes minutes, not an afternoon.
+- A base for **KOReader**, PNG dashboards, cron jobs, and custom software on e-ink.
+
+## Quick start
+
+```sh
+# 1. Jailbreak with SpringBreak (modern, needs no ad-supported device). See technique.md.
+# 2. Scriptlets run as root: drop a .sh into the Kindle's `documents`, tap it on the home screen.
+
+# On the Kindle: tap  scriptlets/usbnet.sh   (swaps USB -> ethernet, starts telnetd on USB only)
+
+# On your computer:
+python3 mac/ksh.py 'id; uname -a'     # clean one-shot command runner
+nc 192.168.15.244 23                  # or an interactive raw root shell
+```
+
+Kindle is `192.168.15.244`; your host gets `192.168.15.200` by DHCP. A **reboot restores normal USB** —
+the whole thing is reversible.
+
+## How it works
 
 ```
-technique.md              Reusable step-by-step method for THIS and future devices
-scriptlets/
-  recon.sh                One-tap device recon (run on the Kindle)
-  usbnet.sh               Swap USB gadget to ethernet + DHCP + telnetd (run on the Kindle)
-mac/
-  ksh.py                  Host-side client: python3 ksh.py 'command'  (clean output)
-  kcmd                    Wrapper: ./kcmd 'command'
-device-notes/
-  kindle-kt4-5.18.1.1.1.md  Exact record for the KT4 (IPs, relaunch, revert)
+ host (Mac/Linux)                 USB cable                 Kindle (root)
+ +-----------------+        CDC / RNDIS ethernet        +--------------------+
+ | en7  192.168.15 |  <------------------------------>  | usb0  192.168.15   |
+ | .200 (DHCP)     |         telnet tcp/23 (USB)        | .244  telnetd      |
+ +-----------------+                                    | udhcpd, BusyBox sh |
+                                                        +--------------------+
 ```
 
-## TL;DR
+1. `recon.sh` (tap once) reports the device: it confirms scriptlets run as `root`, that BusyBox has
+   `telnetd`/`udhcpd`, and that the `g_ether` gadget module is present.
+2. `usbnet.sh` unloads `g_mass_storage`, loads `g_ether`, assigns `usb0`, serves DHCP, and starts
+   `telnetd -l /bin/sh -b 192.168.15.244:23` (USB only, never on Wi-Fi).
+3. The host sees a new ethernet interface, DHCPs an address, and connects.
 
-1. Jailbreak with **SpringBreak** (modern, no ads needed). See `technique.md` Phase 1–2.
-2. Scriptlets run as **root** — drop `.sh` into `documents`, tap it on the home screen.
-3. `scriptlets/usbnet.sh` swaps the USB gadget to ethernet and starts `telnetd` bound to USB only.
-4. From the Mac: `python3 mac/ksh.py 'id'` or `nc 192.168.15.244 23`.
+## Repository layout
 
-Kindle = `192.168.15.244`, host = `192.168.15.200` (DHCP). Reboot restores normal USB.
+| Path | What |
+|---|---|
+| **[technique.md](technique.md)** | The full reusable method, Phase 0 to Phase 5, for this and future devices |
+| `scriptlets/recon.sh` | One-tap device recon (run on the Kindle) |
+| `scriptlets/usbnet.sh` | Swap USB gadget to ethernet + DHCP + telnetd (run on the Kindle) |
+| `mac/ksh.py` | Host-side telnet client with clean output: `python3 ksh.py 'cmd'` |
+| `mac/kcmd` | Thin wrapper: `./kcmd 'cmd'` |
+| `device-notes/` | Per-device records: exact firmware, IPs, quirks, relaunch/revert |
 
-## Safety
+## Compatibility
 
-- Only for hardware you own.
-- telnet is cleartext but bound to the USB link only (not Wi-Fi).
-- Keep Wi-Fi off unless installing packages, to avoid an OTA re-patch. Block OTA with Jobman.
+| Jailbreak | Firmware | Needs ads? | Notes |
+|---|---|---|---|
+| WinterBreak | up to 5.18.0.x | no | patched on 5.18.1+ |
+| AdBreak | 5.18.1 – 5.18.5 | **yes** (Special Offers) | no good without ads |
+| **SpringBreak** | KT4/PW4 5.18.1.1.1, KT5/PW5 5.19.2+ | **no** | used here |
 
-Full details and a transferable method for future devices: **[technique.md](technique.md)**.
+Always confirm your exact model and firmware against **kindlemodding.org** before running anything.
+
+## Roadmap
+
+- Cross-compiled **dropbear** for real encrypted SSH over the same gadget.
+- **Auto-start** USB-ethernet on boot (no tap), via a Jobman job or init hook.
+- KOReader plugins, a push-PNG **e-ink dashboard**, and `crond` automations.
+
+## Star history
+
+<div align="center">
+
+[![Star History Chart](https://api.star-history.com/svg?repos=StarkAg/kindle-jailbreak&type=Date&theme=dark)](https://star-history.com/#StarkAg/kindle-jailbreak&Date)
+
+If this saved you time, a star helps other Kindle tinkerers find it.
+
+</div>
+
+## Disclaimer
+
+For **educational use on devices you own**. Jailbreaking may void your warranty and can brick a device
+if done wrong. telnet here is cleartext but bound to the USB link only — do not expose it on Wi-Fi.
+Keep Wi-Fi off except when installing packages to avoid an over-the-air re-patch. No affiliation with
+Amazon; "Kindle" is a trademark of Amazon.
+
+---
+
+<sub>**Keywords:** Kindle jailbreak 2026, how to jailbreak Kindle, SpringBreak jailbreak, WinterBreak,
+Kindle 10th generation, KT4, Kindle Paperwhite, firmware 5.18.1.1.1, KOReader install, KUAL, KPM,
+Jobman, kindlemodding, e-ink hacking, Kindle root shell, Kindle USB networking, usbnet, g_ether gadget,
+CDC ECM RNDIS, BusyBox telnetd, udhcpd, armv7l, custom software on Kindle, e-reader Linux, block OTA updates.</sub>
