@@ -32,9 +32,12 @@ TOUCH_SWAP=${TOUCH_SWAP:-0}
 # Front light: the power button toggles between off and FL_ON (0-24).
 FL_ON=${FL_ON:-12}
 
-# Hit-boxes - MUST match apps/home_screen.py (x0 y0 x1 y1).
-P1="46 250 554 452"
-P2="46 486 554 688"
+# Hit-boxes - MUST match apps/home_screen.py (TOP0=170, CH=96, GAP=20).
+P1="46 170 554 266"
+P2="46 286 554 382"
+P3="46 402 554 498"
+P4="46 518 554 614"
+P5="46 634 554 730"
 # Top-left zone = back to launcher while inside a page.
 HZ="0 0 170 100"
 
@@ -83,6 +86,12 @@ stop_clock() { [ -n "$CLOCKPID" ] && kill "$CLOCKPID" 2>/dev/null; CLOCKPID=""; 
 stop_pages() {
   pkill -f panel-voucher.sh 2>/dev/null
   pkill -f page2-stopwatch.sh 2>/dev/null
+  pkill -f page-matrix.sh 2>/dev/null
+  pkill -f page-life.sh 2>/dev/null
+  pkill -f page-photo.sh 2>/dev/null
+  # Kill the chroot animators too (the base scripts spawn these).
+  pkill -f matrix.py 2>/dev/null
+  pkill -f life.py 2>/dev/null
 }
 
 enter_home() {
@@ -150,6 +159,12 @@ while read -r x y <&3; do
       enter_page panel-voucher.sh
     elif inbox "$x" "$y" $P2; then
       enter_page page2-stopwatch.sh
+    elif inbox "$x" "$y" $P3; then
+      enter_page page-matrix.sh
+    elif inbox "$x" "$y" $P4; then
+      enter_page page-photo.sh
+    elif inbox "$x" "$y" $P5; then
+      enter_page page-life.sh
     fi
   else
     if inbox "$x" "$y" $HZ; then

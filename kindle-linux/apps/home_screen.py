@@ -55,18 +55,39 @@ def draw_tracked(d, xy, s, f, fill, tracking=0):
     return x
 
 
-def card(d, x0, y0, x1, y1, title, sub, width):
-    # Soft card with a hairline border and a right chevron.
-    d.rounded_rectangle([x0, y0, x1, y1], radius=18, outline=INK, width=2)
-    pad = 30
-    tf = font(True, 38)
-    d.text((x0 + pad, y0 + 26), title, font=tf, fill=BLACK)
-    sf = font(False, 20)
-    d.text((x0 + pad, y0 + 80), sub, font=sf, fill=GRAY)
-    # Chevron ">" on the right, vertically centred.
+# Card list: (key, title, subtitle, tag). The order is the on-screen order and
+# the shell launcher's hit-boxes (home.sh) MUST match this layout.
+CARDS = [
+    ("page1", "Voucher Queue", "Live Symbiotec stock + queue", "1"),
+    ("page2", "Stopwatch", "Counts up every second", "2"),
+    ("matrix", "Matrix Rain", "Falling-code animation", "3"),
+    ("photo", "Photo Art", "Dithered e-ink picture", "4"),
+    ("life", "Game of Life", "Cells evolving on screen", "5"),
+]
+
+# Vertical layout - keep in lock-step with home.sh.
+TOP0 = 170     # top of the first card
+CH = 96        # card height
+GAP = 20       # gap between cards
+
+
+def card_box(width, i):
+    M = 46
+    y0 = TOP0 + i * (CH + GAP)
+    return [M, y0, width - M, y0 + CH]
+
+
+def card(d, x0, y0, x1, y1, title, sub, tag):
+    d.rounded_rectangle([x0, y0, x1, y1], radius=16, outline=INK, width=2)
+    pad = 28
+    d.text((x0 + pad, y0 + 16), title, font=font(True, 32), fill=BLACK)
+    d.text((x0 + pad, y0 + 56), sub, font=font(False, 17), fill=GRAY)
+    # Right chevron, vertically centred.
     cy = (y0 + y1) // 2
-    cx = x1 - 40
-    d.line([(cx, cy - 14), (cx + 14, cy), (cx, cy + 14)], fill=MID, width=3, joint="curve")
+    cx = x1 - 38
+    d.line([(cx, cy - 12), (cx + 12, cy), (cx, cy + 12)], fill=MID, width=3, joint="curve")
+    # Faint index tag in the top-right of the card.
+    d.text((x1 - 34, y0 + 14), tag, font=font(True, 16), fill=LIGHT)
 
 
 def render(width=600, height=800, out="home.png"):
@@ -78,33 +99,28 @@ def render(width=600, height=800, out="home.png"):
     # ---- Header ----------------------------------------------------------
     hf = font(True, 15)
     draw_tracked(d, (M, 44), "SHIV ERP", hf, GRAY, tracking=4)
-    # Reserved clock box (top-right); fbink paints HH:MM:SS here each second.
+    # Reserved clock box (top-right); fbink paints HH:MM here each minute.
     clock_box = [356, 36, right, 70]
     d.line([(M, 84), (right, 84)], fill=HAIR, width=1)
 
     # ---- Title -----------------------------------------------------------
-    d.text((M - 2, 104), "Home", font=font(True, 62), fill=BLACK)
-    d.text((M, 186), "Tap a card to open", font=font(False, 20), fill=MID)
+    d.text((M - 2, 96), "Home", font=font(True, 48), fill=BLACK)
+    d.text((M, 150), "Tap a card to open", font=font(False, 18), fill=MID)
 
     # ---- Cards -----------------------------------------------------------
-    cx0, cx1 = M, right
-    c1 = [cx0, 250, cx1, 452]
-    c2 = [cx0, 486, cx1, 688]
-    card(d, c1[0], c1[1], c1[2], c1[3], "Voucher Queue",
-         "Live stock (Symbiotec) + queue status", width)
-    card(d, c2[0], c2[1], c2[2], c2[3], "Stopwatch",
-         "Count up - updates every second", width)
-    # Small index numerals in each card corner.
-    nf = font(True, 15)
-    d.text((cx1 - 74, c1[1] + 30), "PAGE 1", font=nf, fill=LIGHT)
-    d.text((cx1 - 74, c2[1] + 30), "PAGE 2", font=nf, fill=LIGHT)
+    boxes = {}
+    for i, (key, title, sub, tag) in enumerate(CARDS):
+        b = card_box(width, i)
+        boxes[key] = b
+        card(d, b[0], b[1], b[2], b[3], title, sub, tag)
 
     # ---- Footer ----------------------------------------------------------
-    d.line([(M, height - 78), (right, height - 78)], fill=HAIR, width=1)
-    d.text((M, height - 58), "SHIV ERP  -  custom home", font=font(False, 17), fill=GRAY)
+    fy = TOP0 + len(CARDS) * (CH + GAP) + 2
+    d.line([(M, fy), (right, fy)], fill=HAIR, width=1)
+    d.text((M, fy + 12), "SHIV ERP  -  custom home", font=font(False, 15), fill=GRAY)
 
     img.save(out)
-    return {"clock": clock_box, "cards": {"page1": c1, "page2": c2}}
+    return {"clock": clock_box, "cards": boxes}
 
 
 def main():
