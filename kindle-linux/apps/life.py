@@ -60,7 +60,7 @@ def main():
         buf = bytes(0 if v else 255 for v in cur)
         img = Image.frombytes("L", (GW, GH), buf).resize(
             (a.width, a.height), Image.NEAREST)
-        img.save(tmp)
+        img.save(tmp, "PNG")
         os.replace(tmp, a.out)
         if sync:
             sync.write("F\n")

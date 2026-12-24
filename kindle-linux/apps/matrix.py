@@ -72,7 +72,7 @@ def main():
             if head[c] - trail > rows:
                 head[c] = random.randint(-rows // 2, 0)
                 speed[c] = random.choice((1, 1, 1, 2))
-        img.save(tmp)
+        img.save(tmp, "PNG")
         os.replace(tmp, a.out)
         if sync:
             sync.write("F\n")
