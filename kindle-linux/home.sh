@@ -29,6 +29,9 @@ TOUCH_FLIP_X=${TOUCH_FLIP_X:-0}
 TOUCH_FLIP_Y=${TOUCH_FLIP_Y:-0}
 TOUCH_SWAP=${TOUCH_SWAP:-0}
 
+# Front light: the power button toggles between off and FL_ON (0-24).
+FL_ON=${FL_ON:-12}
+
 # Hit-boxes - MUST match apps/home_screen.py (x0 y0 x1 y1).
 P1="46 250 554 452"
 P2="46 486 554 688"
@@ -60,9 +63,18 @@ show_home() {
 
 clock_tick() {
   "$FBINK" -q -t regular="$TTF",top=34,bottom=730,left=356,right=40,size=0 \
-    -W A2 "$(date +%H:%M:%S)" >/dev/null 2>&1
+    -W A2 "$(date +%H:%M)" >/dev/null 2>&1
 }
-clock_loop() { while true; do clock_tick; sleep 1; done; }
+# Minute resolution on the launcher: refresh once a minute (aligned to the
+# minute boundary), not every second - no point ticking seconds here, and it
+# lets the device idle far more between updates.
+clock_loop() {
+  while true; do
+    clock_tick
+    s=$(( 10#$(date +%S) ))
+    sleep $(( 60 - s ))
+  done
+}
 
 CLOCKPID=""
 start_clock() { clock_loop & CLOCKPID=$!; }
@@ -90,10 +102,18 @@ enter_page() {  # $1 = page script
   STATE=page
 }
 
+toggle_light() {  # power button: flip front light between off and FL_ON
+  cur=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null)
+  case "$cur" in ''|*[!0-9]*) cur=0 ;; esac
+  if [ "$cur" -gt 0 ]; then new=0; else new=$FL_ON; fi
+  lipc-set-prop com.lab126.powerd flIntensity "$new" >/dev/null 2>&1
+  echo "$new" > /sys/class/backlight/bl/brightness 2>/dev/null
+}
+
 cleanup() {
   stop_clock
   stop_pages
-  kill "$TRPID" 2>/dev/null
+  kill "$TRPID" "$PWRPID" 2>/dev/null
   rm -f "$FIFO"
 }
 trap cleanup INT TERM EXIT
@@ -110,10 +130,19 @@ chroot "$CHROOT" /bin/sh -c \
    python3 touch_read.py > /root/panel/taps.fifo" &
 TRPID=$!
 
+# Power-key watcher writes "POWER" into the same FIFO (chroot python).
+chroot "$CHROOT" /bin/sh -c \
+  "cd /root/panel/apps && python3 power_read.py > /root/panel/taps.fifo" &
+PWRPID=$!
+
 enter_home
 
 exec 3< "$FIFO"
 while read -r x y <&3; do
+  if [ "$x" = "POWER" ]; then
+    toggle_light
+    continue
+  fi
   case "$x" in ''|*[!0-9]*) continue ;; esac
   case "$y" in ''|*[!0-9]*) continue ;; esac
   if [ "$STATE" = "home" ]; then

@@ -1,0 +1,3 @@
+#!/bin/sh
+# fl [0-24]  - set the Kindle front light brightness over USB (default 12).
+exec python3 "$(dirname "$0")/ksh.py" "lipc-set-prop com.lab126.powerd flIntensity ${1:-12}; lipc-get-prop com.lab126.powerd flIntensity"
