@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kindle Jailbreak — Root Shell over USB (SpringBreak, KT4 5.18.1.1.1) | Open-source toolkit</title>
+<meta name="description" content="Open-source toolkit and step-by-step guide to jailbreak a Kindle you own and open a root shell over the USB cable — no SSH package, no cloud. SpringBreak jailbreak plus a self-built USB-ethernet telnetd. Verified on Kindle 10th generation (KT4), firmware 5.18.1.1.1." />
+<meta name="keywords" content="Kindle jailbreak, how to jailbreak Kindle, SpringBreak jailbreak, WinterBreak, Kindle 10th generation, KT4, Kindle Paperwhite jailbreak, firmware 5.18.1.1.1, KOReader install, KUAL, KPM, Jobman, kindlemodding, e-ink hacking, Kindle root shell, Kindle USB networking, usbnet, g_ether gadget, CDC ECM RNDIS, BusyBox telnetd, udhcpd, armv7l, custom software Kindle, block OTA updates" />
+<meta name="author" content="StarkAg" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href="https://starkag.github.io/kindle-jailbreak/" />
+<meta name="theme-color" content="#0b1020" />
+
+<!-- Open Graph -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Kindle Jailbreak" />
+<meta property="og:title" content="Kindle Jailbreak — Root Shell over USB (SpringBreak, KT4 5.18.1.1.1)" />
+<meta property="og:description" content="Jailbreak a Kindle you own and open a root shell over the USB cable. No SSH package, no cloud. Reusable technique for future devices." />
+<meta property="og:url" content="https://starkag.github.io/kindle-jailbreak/" />
+<meta property="og:image" content="https://starkag.github.io/kindle-jailbreak/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Kindle Jailbreak — Root Shell over USB" />
+<meta name="twitter:description" content="SpringBreak jailbreak + a self-built USB-ethernet root shell. Verified on Kindle 10th gen (KT4), firmware 5.18.1.1.1." />
+<meta name="twitter:image" content="https://starkag.github.io/kindle-jailbreak/og.png" />
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "Kindle Jailbreak",
+  "description": "Toolkit and guide to jailbreak a Kindle you own and open a root shell over the USB cable using the SpringBreak jailbreak and a self-built USB-ethernet telnetd.",
+  "codeRepository": "https://github.com/StarkAg/kindle-jailbreak",
+  "programmingLanguage": ["Shell", "Python"],
+  "operatingSystem": "Kindle (Linux, armv7l, BusyBox)",
+  "license": "https://opensource.org/licenses/MIT",
+  "author": { "@type": "Person", "name": "StarkAg" },
+  "keywords": "Kindle jailbreak, SpringBreak, KT4, KOReader, root shell, USB networking, g_ether, telnetd, e-ink"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Can you jailbreak a Kindle on firmware 5.18.1.1.1?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. On a Kindle 10th generation (KT4) running 5.18.1.1.1 the SpringBreak jailbreak works and does not require an ad-supported device. WinterBreak is patched on 5.18.1 and later, and AdBreak needs Special Offers." } },
+    { "@type": "Question", "name": "How do you get a shell on a jailbroken Kindle?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Kindle firmware has no SSH daemon, but scriptlets run as root and BusyBox ships telnetd. This project swaps the USB gadget from mass-storage to USB-ethernet (g_ether), serves DHCP, and runs telnetd bound to the USB link, giving a root shell over the cable." } },
+    { "@type": "Question", "name": "Is jailbreaking a Kindle reversible?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The USB-ethernet swap is not persistent — rebooting the Kindle restores normal USB mass-storage. Keep Wi-Fi off except when installing packages to avoid an over-the-air re-patch." } }
+  ]
+}
+</script>
+
+<style>
+  :root{--bg:#0b1020;--bg2:#111a2e;--teal:#5eead4;--sky:#38bdf8;--violet:#a78bfa;--pink:#f472b6;--ink:#e5e7eb;--mut:#93a4c0;--dim:#64748b;--line:#1e293b}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Segoe UI',system-ui,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--sky);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,pre{font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  .hero::before{content:"";position:absolute;inset:-40% -20% auto -20%;height:140%;
+    background:radial-gradient(60% 60% at 20% 10%,rgba(94,234,212,.18),transparent 60%),
+               radial-gradient(60% 60% at 80% 0%,rgba(167,139,250,.18),transparent 60%),
+               radial-gradient(50% 50% at 50% 100%,rgba(56,189,248,.14),transparent 60%);
+    animation:drift 16s ease-in-out infinite;z-index:0}
+  @keyframes drift{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(24px) scale(1.06)}}
+  .hero .wrap{position:relative;z-index:1;padding:54px 22px 40px;text-align:center}
+  .hero img.banner{width:100%;max-width:960px;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .lede{font-size:1.25rem;color:var(--mut);max-width:760px;margin:26px auto 22px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+  .badges img{height:28px}
+  .cta{display:inline-flex;gap:10px;align-items:center;margin:20px 8px 0;padding:13px 22px;border-radius:12px;font-weight:700}
+  .cta.prim{background:linear-gradient(90deg,var(--teal),var(--sky));color:#07111f}
+  .cta.ghost{border:1px solid var(--line);color:var(--ink)}
+  section{padding:46px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:1.7rem;margin:0 0 14px;background:linear-gradient(90deg,var(--teal),var(--sky),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:10px}
+  .card{background:linear-gradient(180deg,#0e1730,#0b1326);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{margin:0 0 6px;font-size:1.05rem;color:var(--teal)}
+  .card p{margin:0;color:var(--mut);font-size:.96rem}
+  pre{background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;color:#cbd5e1}
+  .tok{color:var(--teal)}.dim{color:var(--dim)}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.96rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut)}
+  .diagram{text-align:center}
+  .diagram img{width:100%;max-width:820px;border-radius:14px;border:1px solid var(--line)}
+  details{background:#0e1730;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600;color:var(--ink)}
+  details p{color:var(--mut)}
+  footer{padding:34px 0 60px;color:var(--dim);font-size:.85rem;text-align:center}
+  .kw{color:#4b5a74;font-size:.78rem;max-width:860px;margin:14px auto 0;line-height:1.5}
+  .note{color:var(--pink)}
+  @media (prefers-reduced-motion:reduce){.hero::before{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="banner" src="./assets/header.svg" alt="Kindle Jailbreak — root shell over USB" />
+    <p class="lede">Jailbreak a Kindle <strong>you own</strong> and open a <strong>root shell over the plain USB cable</strong> — no SSH package, no cloud. The SpringBreak jailbreak plus a self-built USB-ethernet <code>telnetd</code>. Verified on a Kindle 10th generation (KT4), firmware 5.18.1.1.1.</p>
+    <div class="badges">
+      <img src="https://img.shields.io/github/stars/StarkAg/kindle-jailbreak?style=for-the-badge&color=5eead4&labelColor=0b1020&logo=github" alt="GitHub stars" />
+      <img src="https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge&labelColor=0b1020" alt="MIT license" />
+      <img src="https://img.shields.io/badge/firmware-5.18.1.1.1-38bdf8?style=for-the-badge&labelColor=0b1020" alt="firmware 5.18.1.1.1" />
+    </div>
+    <a class="cta prim" href="https://github.com/StarkAg/kindle-jailbreak">View on GitHub</a>
+    <a class="cta ghost" href="https://github.com/StarkAg/kindle-jailbreak/blob/main/technique.md">Read the technique</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="demo" class="diagram">
+  <h2>A root shell, over the cable</h2>
+  <img src="./assets/demo.svg" alt="Terminal demo: running commands on the Kindle as root over USB" />
+</section>
+
+<section id="why">
+  <h2>Why this exists</h2>
+  <div class="grid">
+    <div class="card"><h3>Real root shell</h3><p>A root prompt on the device over a cable, with zero extra services installed on it.</p></div>
+    <div class="card"><h3>Modern stack, mapped</h3><p>KUAL is dead. This documents the current path: Scriptlets, KPM, and Jobman for OTA control.</p></div>
+    <div class="card"><h3>Reusable technique</h3><p>A Phase 0–5 playbook so your next Kindle takes minutes, not an afternoon.</p></div>
+    <div class="card"><h3>A base to build on</h3><p>KOReader, e-ink dashboards, cron jobs, and your own software on armv7l BusyBox Linux.</p></div>
+  </div>
+</section>
+
+<section id="start">
+  <h2>Quick start</h2>
+  <pre><span class="dim"># 1. Jailbreak with SpringBreak (no ad-supported device needed). See technique.md</span>
+<span class="dim"># 2. Scriptlets run as root: drop a .sh into the Kindle's documents, tap it</span>
+
+<span class="dim"># On the Kindle: tap</span>  scriptlets/usbnet.sh   <span class="dim"># USB -> ethernet, telnetd on USB only</span>
+
+<span class="dim"># On your computer:</span>
+<span class="tok">python3</span> mac/ksh.py <span class="tok">'id; uname -a'</span>     <span class="dim"># clean one-shot command runner</span>
+<span class="tok">nc</span> 192.168.15.244 23                  <span class="dim"># interactive raw root shell</span></pre>
+  <p class="dim">Kindle is <code>192.168.15.244</code>; your host gets <code>192.168.15.200</code> by DHCP. A reboot restores normal USB — fully reversible.</p>
+</section>
+
+<section id="how" class="diagram">
+  <h2>How it works</h2>
+  <pre style="text-align:left"> host (Mac/Linux)                 USB cable                 Kindle (root)
+ +-----------------+        CDC / RNDIS ethernet        +--------------------+
+ | en7  192.168.15 |  &lt;----------------------------&gt;   | usb0  192.168.15   |
+ | .200 (DHCP)     |         telnet tcp/23 (USB)        | .244  telnetd      |
+ +-----------------+                                    | udhcpd, BusyBox sh |
+                                                        +--------------------+</pre>
+</section>
+
+<section id="compat">
+  <h2>Compatibility</h2>
+  <table>
+    <tr><th>Jailbreak</th><th>Firmware</th><th>Needs ads?</th><th>Notes</th></tr>
+    <tr><td>WinterBreak</td><td>up to 5.18.0.x</td><td>no</td><td>patched on 5.18.1+</td></tr>
+    <tr><td>AdBreak</td><td>5.18.1 – 5.18.5</td><td>yes (Special Offers)</td><td>no good without ads</td></tr>
+    <tr><td><strong>SpringBreak</strong></td><td>KT4/PW4 5.18.1.1.1, KT5/PW5 5.19.2+</td><td><strong>no</strong></td><td>used here</td></tr>
+  </table>
+  <p class="dim">Always confirm your exact model and firmware against kindlemodding.org before running anything.</p>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details open><summary>Can you jailbreak a Kindle on firmware 5.18.1.1.1?</summary><p>Yes. On a Kindle 10th generation (KT4) running 5.18.1.1.1, SpringBreak works and needs no ad-supported device. WinterBreak is patched on 5.18.1+, and AdBreak requires Special Offers.</p></details>
+  <details><summary>How do you get a shell on a jailbroken Kindle?</summary><p>There is no SSH daemon in Kindle firmware, but scriptlets run as root and BusyBox ships telnetd. This project swaps the USB gadget to ethernet (g_ether), serves DHCP, and runs telnetd bound to the USB link — a root shell over the cable.</p></details>
+  <details><summary>Is it reversible, and is it safe on Wi-Fi?</summary><p>The gadget swap is not persistent: a reboot restores normal USB. telnet here is cleartext but bound to the USB link only, never Wi-Fi. Keep Wi-Fi off except when installing packages to avoid an over-the-air re-patch.</p></details>
+</section>
+
+<section id="star" style="text-align:center">
+  <h2>Star it</h2>
+  <p class="dim">If this saved you time, a star helps other Kindle and e-ink tinkerers find it.</p>
+  <a class="cta prim" href="https://github.com/StarkAg/kindle-jailbreak">Star on GitHub</a>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/StarkAg/kindle-jailbreak">github.com/StarkAg/kindle-jailbreak</a> · MIT · For hardware you own. No affiliation with Amazon; "Kindle" is a trademark of Amazon.</p>
+    <p class="kw">Kindle jailbreak 2026 · how to jailbreak a Kindle · SpringBreak · WinterBreak · AdBreak · Kindle 10th generation KT4 · Kindle Paperwhite PW4 PW5 · firmware 5.18.1.1.1 · KOReader install · KUAL · KPM · Jobman · kindlemodding · e-ink hacking · Kindle root shell · Kindle USB networking · usbnet · g_ether gadget · CDC ECM RNDIS · BusyBox telnetd · udhcpd · armv7l · custom software on Kindle · e-reader Linux · block OTA updates</p>
+  </div>
+</footer>
+
+</body>
+</html>

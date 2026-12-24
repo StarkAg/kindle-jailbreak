@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://starkag.github.io/kindle-jailbreak/sitemap.xml
