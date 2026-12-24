@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """power_read.py - Emit "POWER" on each power-button press.
 
-Reads the Kindle power key (/dev/input/event0, the snvs-powerkey) and prints
+Reads the Kindle power key (/dev/input/event1, the bd71827-power PMIC key,
+which is where KEY_POWER actually fires on the KT4) and prints
 a single line "POWER" to stdout on every key-down, debounced. The launcher
 (home.sh) reads these lines from the same FIFO as the touch taps and toggles
 the front light. Kept separate from the display/light control because this
@@ -9,7 +10,7 @@ runs inside the Debian chroot, which has no lipc binaries - the base-system
 shell does the actual toggle.
 
 Env:
-  POWER_DEV        input device (default /dev/input/event0)
+  POWER_DEV        input device (default /dev/input/event1)
   POWER_DEBOUNCE   ms between accepted presses (default 400)
 """
 import os
@@ -17,7 +18,7 @@ import struct
 import sys
 import time
 
-DEV = os.environ.get("POWER_DEV", "/dev/input/event0")
+DEV = os.environ.get("POWER_DEV", "/dev/input/event1")
 DEBOUNCE = float(os.environ.get("POWER_DEBOUNCE", "400")) / 1000.0
 
 EV_FMT = "iiHHi"               # input_event on 32-bit armhf: 16 bytes
