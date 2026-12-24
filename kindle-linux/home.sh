@@ -74,8 +74,10 @@ clock_tick() {
 clock_loop() {
   while true; do
     clock_tick
-    s=$(( 10#$(date +%S) ))
-    sleep $(( 60 - s ))
+    # busybox ash has no 10# radix; strip one leading zero so 08/09 are not
+    # read as octal, then sleep to the next minute boundary.
+    s=$(date +%S); s=${s#0}
+    sleep $(( 60 - ${s:-0} ))
   done
 }
 
