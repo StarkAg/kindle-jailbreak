@@ -15,8 +15,9 @@
 ![Arch](https://img.shields.io/badge/arch-armv7l-a78bfa?style=flat-square&labelColor=0b1020)
 ![Userland](https://img.shields.io/badge/userland-BusyBox_1.34-f472b6?style=flat-square&labelColor=0b1020)
 ![Jailbreak](https://img.shields.io/badge/jailbreak-SpringBreak-fbbf24?style=flat-square&labelColor=0b1020)
+![Userland+](https://img.shields.io/badge/+-Debian_12_armhf-ef4444?style=flat-square&labelColor=0b1020)
 
-### Jailbreak a Kindle you own, then open a root shell over the plain USB cable — no SSH package, no cloud.
+### Jailbreak a Kindle you own, open a root shell over the plain USB cable, and run a real Debian 12 Linux on it — no SSH package, no cloud, no brick.
 
 <img src="./assets/demo.svg" alt="Root shell over USB demo" width="86%" />
 
@@ -26,15 +27,23 @@
 
 ## What this is
 
-A compact, reproducible toolkit and field guide for **jailbreaking a Kindle e-reader you own**
-and turning it into an open **Linux** device. The headline trick: there is no SSH daemon in Kindle
-firmware, so this repo **builds its own root shell over the USB cable** — it flips the Kindle's USB
-gadget from mass-storage to **USB-ethernet** (`g_ether`), runs a tiny **DHCP** server so the host
-auto-configures, and starts **`telnetd` bound to the USB link only**. Everything runs as `root`
-because modern Kindle scriptlets do.
+A compact, reproducible toolkit and field guide that takes a **Kindle e-reader you own** all the way
+from stock firmware to a **real Debian 12 Linux machine** that runs your own apps on the e-ink screen.
+The full flow is four stages:
 
-Built and verified end-to-end on a **Kindle 10th generation (codename KT4), firmware 5.18.1.1.1**,
-and written so the method transfers to other models and firmware.
+1. **Jailbreak** with SpringBreak (modern, no ad-supported device required).
+2. **Root shell over the USB cable** — there is no SSH daemon in Kindle firmware, so this repo builds
+   its own: it flips the USB gadget from mass-storage to **USB-ethernet** (`g_ether`), runs a tiny
+   **DHCP** server so the host auto-configures, and starts **`telnetd` bound to the USB link only**.
+3. **Foundation** — install **KPM** (package manager), **Jobman** (OTA blocker), and **KOReader**, and
+   confirm over-the-air updates are blocked so the jailbreak survives.
+4. **Debian 12 (bookworm) armhf userland** — a loop-mounted ext4 image entered via `chroot` on top of
+   Amazon's own kernel. Real `apt`, `python3`, a shell, and custom apps that draw to the screen with
+   `fbink` (ships with a live Bitcoin price panel). Fully reversible; firmware never touched.
+
+Everything runs as `root` because modern Kindle scriptlets do. Built and verified end-to-end on a
+**Kindle 10th generation (codename KT4), firmware 5.18.1.1.1**, and written so the method transfers to
+other models and firmware.
 
 > For hardware you own. See [Disclaimer](#disclaimer).
 
@@ -43,7 +52,9 @@ and written so the method transfers to other models and firmware.
 - A real **root shell** on the device, over a cable, with zero extra services installed.
 - A clear map of the **modern** Kindle hacking stack (KUAL is dead; Scriptlets + KPM + Jobman).
 - A transferable **[technique.md](technique.md)** so your next Kindle takes minutes, not an afternoon.
-- A base for **KOReader**, PNG dashboards, cron jobs, and custom software on e-ink.
+- A full **Debian 12 armhf** userland (`apt`, `python3`, a shell) for running your own apps — see
+  **[kindle-linux/](kindle-linux/)**.
+- A base for **KOReader**, live e-ink dashboards, cron jobs, and custom software on e-ink.
 
 ## Quick start
 
@@ -60,6 +71,19 @@ nc 192.168.15.244 23                  # or an interactive raw root shell
 
 Kindle is `192.168.15.244`; your host gets `192.168.15.200` by DHCP. A **reboot restores normal USB** —
 the whole thing is reversible.
+
+### Run Debian on it
+
+Once you have a root shell, stand up the full Linux userland (details in **[kindle-linux/](kindle-linux/)**):
+
+```sh
+# On the device, as root (via the USB shell or a Scriptlet):
+sh /mnt/us/linux/build-debian.sh     # once: builds a 1.5GB ext4 image + Debian rootfs
+sh /mnt/us/linux/enter.sh            # drop into a Debian shell (apt, python3, ...)
+sh /mnt/us/linux/panel-btc.sh 300    # live Bitcoin price on the e-ink screen
+```
+
+To undo it completely: `debian-down.sh` then `rm /mnt/base-us/debian.img`.
 
 ## How it works
 
@@ -87,7 +111,11 @@ the whole thing is reversible.
 | `scriptlets/usbnet.sh` | Swap USB gadget to ethernet + DHCP + telnetd (run on the Kindle) |
 | `mac/ksh.py` | Host-side telnet client with clean output: `python3 ksh.py 'cmd'` |
 | `mac/kcmd` | Thin wrapper: `./kcmd 'cmd'` |
-| `device-notes/` | Per-device records: exact firmware, IPs, quirks, relaunch/revert |
+| **[kindle-linux/](kindle-linux/)** | The Debian 12 armhf userland: build/mount scripts, a live BTC e-ink panel, and its own README |
+| &nbsp;&nbsp;`build-debian.sh` | Build the ext4 image + install the Debian rootfs (once) |
+| &nbsp;&nbsp;`debian-up.sh` / `down` / `enter.sh` | Mount + bind / unmount / drop into a Debian shell |
+| &nbsp;&nbsp;`panel-btc.sh`, `apps/btc.py` | Live Bitcoin price panel rendered to the screen (app template) |
+| `device-notes/` | Per-device records: exact firmware, IPs, quirks, relaunch/revert, Linux build |
 
 ## Compatibility
 
@@ -101,9 +129,13 @@ Always confirm your exact model and firmware against **kindlemodding.org** befor
 
 ## Roadmap
 
-- Cross-compiled **dropbear** for real encrypted SSH over the same gadget.
-- **Auto-start** USB-ethernet on boot (no tap), via a Jobman job or init hook.
-- KOReader plugins, a push-PNG **e-ink dashboard**, and `crond` automations.
+- [x] Root shell over USB (`g_ether` + `udhcpd` + `telnetd`).
+- [x] Foundation: KPM, Jobman (OTA block), KOReader.
+- [x] **Debian 12 armhf** userland via chroot, with a live e-ink app (BTC panel).
+- [ ] More apps on the same template: stocks tracker, home automation, ERP numbers.
+- [ ] **Auto-start** the panel on boot / suppress the Amazon UI.
+- [ ] Cross-compiled **dropbear** for real encrypted SSH over the same gadget.
+- [ ] Auto-start USB-ethernet on boot (no tap), via a Jobman job or init hook.
 
 ## Star history
 
@@ -127,4 +159,5 @@ Amazon; "Kindle" is a trademark of Amazon.
 <sub>**Keywords:** Kindle jailbreak 2026, how to jailbreak Kindle, SpringBreak jailbreak, WinterBreak,
 Kindle 10th generation, KT4, Kindle Paperwhite, firmware 5.18.1.1.1, KOReader install, KUAL, KPM,
 Jobman, kindlemodding, e-ink hacking, Kindle root shell, Kindle USB networking, usbnet, g_ether gadget,
-CDC ECM RNDIS, BusyBox telnetd, udhcpd, armv7l, custom software on Kindle, e-reader Linux, block OTA updates.</sub>
+CDC ECM RNDIS, BusyBox telnetd, udhcpd, armv7l, armhf, custom software on Kindle, e-reader Linux, block OTA updates,
+Debian on Kindle, Debian armhf chroot, run Linux on Kindle, fbink e-ink apps, Bitcoin price on Kindle, custom OS.</sub>
